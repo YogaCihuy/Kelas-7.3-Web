@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisi Kisi Shared Key Test</title>
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kisi-kisi.css">
+</head>
+<body>
+<div class="page-panel" data-page-panel="kisi">
+  <div class="kisi-section">
+    <div id="kisi-admin-bar" class="kisi-admin-bar" hidden>
+      <button id="kisi-btn-kategori" class="btn-primary kisi-btn" type="button">+ Kategori</button>
+      <button id="kisi-btn-ai" class="btn-secondary kisi-btn" type="button">Pengaturan AI</button>
+    </div>
+    <div id="kisi-locked" class="kisi-locked" hidden></div>
+    <div id="kisi-kategori-view">
+      <div id="kisi-daftar-kategori" class="kisi-kategori-grid"></div>
+      <p id="kisi-kosong" class="kisi-kosong" hidden></p>
+    </div>
+    <div id="kisi-materi-view" hidden>
+      <button id="kisi-btn-kembali" class="btn-text-only kisi-back" type="button">&#8592; Semua Kategori</button>
+      <div id="kisi-materi-head" class="kisi-materi-head"></div>
+      <div id="kisi-daftar-materi" class="kisi-materi-list"></div>
+      <p id="kisi-materi-kosong" class="kisi-kosong" hidden></p>
+    </div>
+    <p id="kisi-loading" class="kisi-loading" hidden></p>
+  </div>
+</div>
+<div id="kisi-modal-root"></div>
+<div id="kisi-toast" class="kisi-toast" role="status" aria-live="polite" hidden></div>
+<pre id="log" style="padding:12px;font:12px/1.5 monospace;white-space:pre-wrap"></pre>
+
+<script>
+  window.__results = [];
+  window.__mock = { docs: new Map(), writes: [] };
+  try {
+    localStorage.removeItem("kelas73-kisi-gemini-key");
+    localStorage.removeItem("kelas73-kisi-gemini-model");
+  } catch (err) {}
+  window.currentUser = { absen: 29, namaPanggilan: "Admin" };
+
+  function docApi(path) {
+    return {
+      get: function () {
+        var data = window.__mock.docs.get(path);
+        return Promise.resolve({
+          exists: data !== undefined,
+          data: function () { return data ? JSON.parse(JSON.stringify(data)) : undefined; },
+        });
+      },
+      set: function (data) {
+        window.__mock.docs.set(path, JSON.parse(JSON.stringify(data)));
+        window.__mock.writes.push({ path: path, data: JSON.parse(JSON.stringify(data)) });
+        return Promise.resolve();
+      },
+    };
+  }
+
+  window.db = {
+    collection: function (name) {
+      var chain = {
+        doc: function (id) { return docApi(name + "/" + id); },
+        where: function () { return chain; },
+        limit: function () { return chain; },
+        get: function () {
+          return Promise.resolve({ docs: [] });
+        },
+        onSnapshot: function (cb) {
+          setTimeout(function () { cb({ forEach: function () {} }); }, 0);
+          return function () {};
+        },
+      };
+      return chain;
+    },
+    runTransaction: function () { return Promise.reject(new Error("mock")); },
+  };
+
+  window.__log = [];
+  window.addEventListener("error", function (e) {
+    window.__log.push(String(e.message || e.error));
+    document.getElementById("log").textContent += "ERROR: " + e.message + "\n";
+  });
+</script>
+<script src="../kisi-kisi.js"></script>
+<script>
+(async function () {
+  function hasil(nama, ok, detail) {
+    window.__results.push({ nama: nama, ok: !!ok, detail: detail || "" });
+    document.getElementById("log").textContent += (ok ? "PASS " : "FAIL ") + nama + (detail ? " — " + detail : "") + "\n";
+  }
+  function tunggu(fn, ms) {
+    var akhir = Date.now() + (ms || 2500);
+    return new Promise(function (resolve, reject) {
+      (function cek() {
+        var v = false;
+        try { v = fn(); } catch (err) { v = false; }
+        if (v) return resolve(v);
+        if (Date.now() > akhir) return reject(new Error("timeout"));
+        setTimeout(cek, 25);
+      })();
+    });
+  }
+
+  try {
+    await new Promise(function (r) { setTimeout(r, 150); });
+    document.querySelector('[data-page-panel="kisi"]').hidden = false;
+    window.kisiKisiBuka();
+    await tunggu(function () {
+      return !document.getElementById("kisi-admin-bar").hidden;
+    });
+    hasil("Panel admin Kisi Kisi tampil", true);
+
+    document.getElementById("kisi-btn-ai").click();
+    await tunggu(function () {
+      return !!document.querySelector("[name=ai-key]");
+    });
+    hasil("Form Pengaturan AI terbuka", true);
+
+    document.querySelector("[name=ai-key]").value = "AIzaKEYADMINBARU12345678901234567890";
+    document.querySelector("[name=ai-model]").value = "gemini-flash-latest";
+    document.querySelector("[data-kisi-ai-simpan]").click();
+
+    await tunggu(function () {
+      var d = window.__mock.docs.get("aiConfig/kelas73");
+      return d && d.geminiKey === "AIzaKEYADMINBARU12345678901234567890" && !document.querySelector("[name=ai-key]");
+    });
+    var simpan = window.__mock.docs.get("aiConfig/kelas73");
+    hasil("Simpan membagikan key ke aiConfig", true);
+    hasil("Model ikut tersimpan", simpan.geminiModel === "gemini-flash-latest", simpan.geminiModel);
+    hasil("Penulis dokumen admin 29", simpan.updatedBy === 29, String(simpan.updatedBy));
+
+    var toast = document.getElementById("kisi-toast");
+    hasil("Toast menyebut AI Chat semua siswa", /semua siswa/i.test(toast.textContent), toast.textContent);
+
+    document.getElementById("kisi-btn-ai").click();
+    await tunggu(function () {
+      return !!document.querySelector("[data-kisi-ai-hapus]");
+    });
+    document.querySelector("[data-kisi-ai-hapus]").click();
+    await tunggu(function () {
+      var d = window.__mock.docs.get("aiConfig/kelas73");
+      return d && d.geminiKey === "";
+    });
+    hasil("Hapus key mematikan key bersama", window.__mock.docs.get("aiConfig/kelas73").geminiKey === "");
+    hasil("Key lokal ikut dihapus", !localStorage.getItem("kelas73-kisi-gemini-key"));
+    hasil("Toast hapus menyebut semua siswa", /semua siswa/i.test(document.getElementById("kisi-toast").textContent));
+
+    var salah = window.__results.filter(function (r) { return !r.ok; });
+    window.__selesai = { total: window.__results.length, gagal: salah.length };
+    document.getElementById("log").textContent += "\nSELESAI " + window.__results.length + " cek, gagal " + salah.length + "\n";
+  } catch (err) {
+    window.__selesai = { total: window.__results.length, gagal: 1, error: String(err && err.message || err) };
+    document.getElementById("log").textContent += "STOP: " + (err && err.message || err) + "\n";
+  }
+})();
+</script>
+</body>
+</html>

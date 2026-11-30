@@ -35,6 +35,8 @@
   let chatTahu = new Map();
   let chatTahuSiap = false;
   let chatToastTimer = null;
+  let hadiahUnsub = null;
+  let hadiahAbsen = null;
 
   function el(id) {
     return document.getElementById(id);
@@ -294,6 +296,196 @@
       };
     } catch (err) {}
   }
+
+  /* ---------------- Notifikasi hadiah masuk ---------------- */
+
+  const HADIAH_STORE = "kelas73-hadiah-dilihat";
+
+  function hadiahDilihatBaca(absen) {
+    try {
+      const raw = localStorage.getItem(`${HADIAH_STORE}-${absen}`);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function hadiahDilihatSimpan(absen, daftar) {
+    try {
+      localStorage.setItem(`${HADIAH_STORE}-${absen}`, JSON.stringify(daftar.slice(-60)));
+    } catch (err) {}
+  }
+
+  function hadiahTeks(daftar) {
+    let koin = 0;
+    const ikan = new Map();
+    daftar.forEach((ev) => {
+      if (!ev || typeof ev !== "object") return;
+      if (ev.kind === "coins") {
+        koin += Math.max(0, Math.floor(Number(ev.amount) || 0));
+      } else if (ev.kind === "fish") {
+        const nama = String(ev.fishName || "Ikan").slice(0, 40);
+        const qty = Math.max(1, Math.floor(Number(ev.qty) || 1));
+        ikan.set(nama, (ikan.get(nama) || 0) + qty);
+      }
+    });
+    const bagian = [];
+    if (koin > 0) bagian.push(`+${koin.toLocaleString("id-ID")} coin`);
+    Array.from(ikan.entries())
+      .slice(0, 3)
+      .forEach(([nama, qty]) => bagian.push(`${nama} x${qty}`));
+    if (ikan.size > 3) bagian.push(`+${ikan.size - 3} ikan lain`);
+    return bagian.length ? `Kamu dapat ${bagian.join(", ")}.` : "Kamu dapat hadiah baru.";
+  }
+
+  function bukaFishingDariHadiah() {
+    const tab = document.querySelector('[data-page-tab="games"]');
+    if (tab) tab.click();
+    setTimeout(() => {
+      const kartu = document.querySelector('[data-open-game="fishing"]');
+      if (kartu) kartu.click();
+    }, 80);
+  }
+
+  function tampilToastHadiah(teks) {
+    const root = el("chat-toast-root");
+    if (!root) return;
+    const tombol = document.createElement("button");
+    tombol.type = "button";
+    tombol.className = "chat-toast";
+    tombol.innerHTML = `
+      <span class="chat-avatar chat-avatar-sm chat-toast-hadiah-icon" aria-hidden="true">🎁</span>
+      <span class="chat-toast-isi">
+        <strong>Hadiah buat kamu</strong>
+        <small>${esc(teks)}</small>
+      </span>`;
+    tombol.addEventListener("click", () => {
+      sembunyikanToastChat();
+      bukaFishingDariHadiah();
+    });
+    root.innerHTML = "";
+    root.appendChild(tombol);
+    clearTimeout(chatToastTimer);
+    chatToastTimer = setTimeout(sembunyikanToastChat, 8000);
+  }
+
+  function notifSistemHadiah(teks) {
+    const isi = String(teks || "Kamu dapat hadiah baru.").slice(0, 160);
+    const cap = window.Capacitor;
+    if (cap && cap.isNativePlatform && cap.isNativePlatform()) {
+      const LN = cap.Plugins && cap.Plugins.LocalNotifications;
+      if (LN) {
+        try {
+          LN.checkPermissions()
+            .then((izin) => (izin.display === "granted" ? izin : LN.requestPermissions()))
+            .then((izin) => {
+              if (izin.display !== "granted") return;
+              return LN.schedule({
+                notifications: [
+                  {
+                    id: Math.floor(Date.now() % 2147483647),
+                    title: "Hadiah buat kamu 🎁",
+                    body: isi,
+                    schedule: { at: new Date(Date.now() + 600), allowWhileIdle: true },
+                  },
+                ],
+              });
+            })
+            .catch(() => {});
+        } catch (err) {}
+        return;
+      }
+    }
+    try {
+      if (!notifBrowserAda() || Notification.permission !== "granted") return;
+      let foto = "";
+      try {
+        foto = hadiahAbsen && typeof window.gameProfilFoto === "function" ? window.gameProfilFoto(Number(hadiahAbsen)) : "";
+      } catch (err) {
+        foto = "";
+      }
+      const notif = new Notification("Hadiah buat kamu 🎁", {
+        body: isi,
+        tag: `hadiah-${hadiahAbsen || ""}`,
+        icon: foto || undefined,
+      });
+      notif.onclick = () => {
+        try {
+          window.focus();
+        } catch (err) {}
+        bukaFishingDariHadiah();
+        notif.close();
+      };
+    } catch (err) {}
+  }
+
+  function prosesHadiah(absen, data) {
+    const events = data && data.events && typeof data.events === "object" ? data.events : null;
+    if (!events) return;
+    const dilihat = new Set(hadiahDilihatBaca(absen));
+    const baru = [];
+    Object.keys(events).forEach((id) => {
+      if (dilihat.has(id)) return;
+      const ev = events[id];
+      if (!ev || typeof ev !== "object") return;
+      baru.push(Object.assign({ id }, ev));
+      dilihat.add(id);
+    });
+    if (!baru.length) return;
+    baru.sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+    hadiahDilihatSimpan(absen, Array.from(dilihat));
+    const teks = hadiahTeks(baru);
+    tampilToastHadiah(teks);
+    notifSistemHadiah(teks);
+    bunyi("resultReveal");
+    try {
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+    } catch (err) {}
+  }
+
+  function hentikanHadiah() {
+    if (hadiahUnsub) {
+      try {
+        hadiahUnsub();
+      } catch (err) {}
+    }
+    hadiahUnsub = null;
+    hadiahAbsen = null;
+  }
+
+  function mulaiHadiah(absen) {
+    const fsdb = dbChat();
+    if (!fsdb) return;
+    hentikanHadiah();
+    hadiahAbsen = Number(absen);
+    try {
+      hadiahUnsub = fsdb
+        .collection("hadiahNotif")
+        .doc(String(hadiahAbsen))
+        .onSnapshot(
+          (snap) => {
+            if (!snap || !snap.exists) return;
+            prosesHadiah(hadiahAbsen, snap.data());
+          },
+          (err) => console.warn("Hadiah listener:", err)
+        );
+    } catch (err) {
+      hadiahUnsub = null;
+    }
+  }
+
+  function hadiahAkunBerubah(user) {
+    const absen = user && user.absen ? Number(user.absen) : null;
+    if (!absen) {
+      hentikanHadiah();
+      return;
+    }
+    if (hadiahUnsub && hadiahAbsen === absen) return;
+    mulaiHadiah(absen);
+  }
+
+  window.hadiahAkunBerubah = hadiahAkunBerubah;
 
   function cekPesanBaru(daftar) {
     const hasil = [];

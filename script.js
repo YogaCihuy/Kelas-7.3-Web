@@ -2869,6 +2869,7 @@ function updateAccountUI() {
   // Guru cuma pakai Biodata + Games, jadi chat & kisi-kisi diperlakukan seperti guest.
   const akunFitur = currentUser && !currentUser.isGuru ? currentUser : null;
   if (typeof window.chatAkunBerubah === "function") window.chatAkunBerubah(akunFitur);
+  if (typeof window.hadiahAkunBerubah === "function") window.hadiahAkunBerubah(currentUser || null);
   if (typeof window.kisiKisiAkunBerubah === "function") window.kisiKisiAkunBerubah(akunFitur);
   if (typeof window.guruAkunBerubah === "function") window.guruAkunBerubah(currentUser || null);
   terapkanTabGuru();
@@ -3340,6 +3341,38 @@ function consolePesan(teks, salah) {
   }
 }
 
+/* Catat hadiah ke kotak masuk penerima supaya dia dapat pemberitahuan
+   saat hadiah masuk atau saat dia buka aplikasi lagi. Tanpa server. */
+function tulisNotifHadiah(target, mode, payload, ikan) {
+  if (!db || Number(target) === 29) return;
+  const detik = Date.now();
+  const berita = {
+    kind: mode,
+    amount: mode === "coins" ? payload.amount : 0,
+    fishId: mode === "fish" ? payload.fishId : "",
+    fishName: mode === "fish" && ikan ? ikan.name : "",
+    qty: mode === "fish" ? payload.qty : 0,
+    teks:
+      mode === "fish"
+        ? `${ikan ? ikan.name : payload.fishId} x${payload.qty}`
+        : `+${payload.amount.toLocaleString("id-ID")} coin`,
+    at: detik,
+  };
+  db.runTransaction(async (tx) => {
+    const ref = db.collection("hadiahNotif").doc(String(target));
+    const snap = await tx.get(ref);
+    const lama = snap.exists ? snap.data() || {} : {};
+    const events = Object.assign({}, lama.events || {});
+    const id = `g${detik.toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    events[id] = berita;
+    const urut = Object.keys(events).sort(
+      (a, b) => (Number(events[a] && events[a].at) || 0) - (Number(events[b] && events[b].at) || 0)
+    );
+    while (urut.length > 12) delete events[urut.shift()];
+    tx.set(ref, { events, updatedAt: Date.now() });
+  }).catch((err) => console.warn("Notif hadiah:", err));
+}
+
 async function kirimHadiahConsole(mode, form) {
   if (!akunOwner()) {
     consolePesan("Cuma akun Owner (29) yang bisa ngasih hadiah.", true);
@@ -3389,6 +3422,7 @@ async function kirimHadiahConsole(mode, form) {
       consolePesan(`Berhasil: duit +${payload.amount.toLocaleString("id-ID")} buat ${siapa}. Saldo sekarang ${Number(hasil.coins || 0).toLocaleString("id-ID")} coin.`);
     }
     SoundFX.resultReveal();
+    tulisNotifHadiah(target, mode, payload, ikan);
     if (currentUser && Number(currentUser.absen) === target) {
       const view = document.getElementById("game-fishing-view");
       if (view && !view.hidden && typeof window.fishingBuka === "function") window.fishingBuka(true);
@@ -4606,6 +4640,12 @@ const UPDATE_LOG = [
   {
     tanggal: "30/11/26",
     items: [
+      "Version 2.35.0 Notifikasi hadiah masuk sekarang muncul otomatis, termasuk saat baru membuka aplikasi (kalau izin notifikasi aktif)",
+    ],
+  },
+  {
+    tanggal: "30/11/26",
+    items: [
       "Version 2.34.0 Game Baru Tower of Hanoi: Pindahkan Ring 3D Voxel ke Tiang Tujuan Tanpa Menimpa Ring Kecil",
       "Version 2.34.0 Jumlah Ring Bisa Dipilih 3 Sampai 20, Lengkap dengan Jumlah Langkah Minimal Tiap Level",
       "Version 2.34.0 Ada Statistik per Level: Menang, Rekor Langkah, Waktu Tercepat, Total Langkah, dan Total Waktu",
@@ -4615,10 +4655,7 @@ const UPDATE_LOG = [
   {
     tanggal: "30/11/26",
     items: [
-      "Version 2.33.0 Menu Akun Owner Sekarang Satu Tombol Console: Atur Admin, Atur Akun Guru, dan alat ngatur lain dikumpulin di satu panel",
-      "Version 2.33.0 Console Punya Bagian Games > Fishing: Owner Bisa Kasih Ikan Apa Aja, Termasuk Secret, ke Siswa, Guru, atau Diri Sendiri",
-      "Version 2.33.0 Owner Juga Bisa Kasih Duit (Coins) Fishing ke Akun Mana Saja, Saldo Langsung Nambah dan Aman dari Batas Maksimal",
-      "Version 2.33.0 Keamanan Owner Dikunci: Role Owner Cuma Bisa Nempel di Akun Absen 29 dan Tidak Bisa Dibuat atau Dipindah Orang Lain",
+      "Version 2.33.0 Panel pengaturan pemilik dirapikan jadi satu tempat dan aksesnya dikunci aman",
     ],
   },
   {

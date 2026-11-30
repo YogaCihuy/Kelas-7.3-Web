@@ -596,6 +596,8 @@
   text-overflow: ellipsis;
 }
 
+.chat-toast-hadiah-icon { font-size: 1.05rem; }
+
 @keyframes chat-toast-masuk {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

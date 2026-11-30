@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat AI Shared Key Test</title>
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../chat.css">
+</head>
+<body>
+<div class="page-panel" data-page-panel="chat">
+  <section class="chat-section">
+    <div id="chat-locked" class="streak-locked" hidden></div>
+    <div id="chat-app">
+      <p id="chat-notice" class="chat-notice" hidden></p>
+      <div id="chat-notif-row" class="chat-notif-row" hidden>
+        <span>Notif</span>
+        <button type="button" id="btn-chat-notif" class="btn-secondary">Aktifkan</button>
+      </div>
+      <div id="chat-list-view" class="chat-list-view">
+        <button type="button" class="chat-ai-card" id="chat-ai-open">
+          <span class="chat-ai-ikon" aria-hidden="true">&#10024;</span>
+          <span class="chat-ai-main">
+            <strong>AI Chat 7.3</strong>
+            <small>Tanya soal kelas 7.3 atau curhat, dibalas AI</small>
+          </span>
+          <span class="chat-ai-tag">AI</span>
+        </button>
+        <label class="chat-search">
+          <span aria-hidden="true">&#128269;</span>
+          <input id="chat-search" type="search" autocomplete="off" aria-label="Cari teman">
+        </label>
+        <div id="chat-threads" class="chat-threads"></div>
+        <div id="chat-orang"></div>
+      </div>
+      <div id="chat-room-view" class="chat-room" hidden>
+        <div class="chat-room-head">
+          <button id="btn-chat-back" class="chat-back" type="button" aria-label="Kembali">&#8592;</button>
+          <span id="chat-room-avatar" class="chat-room-avatar" aria-hidden="true"></span>
+          <div class="chat-room-info">
+            <strong id="chat-room-nama">-</strong>
+            <small id="chat-room-status">Percakapan privat</small>
+          </div>
+        </div>
+        <div id="chat-pesan" class="chat-pesan" aria-live="polite"></div>
+        <form id="form-chat" class="chat-form">
+          <textarea id="chat-input" rows="1" maxlength="500" aria-label="Tulis pesan"></textarea>
+          <button type="submit" class="chat-send">Kirim</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+<pre id="log" style="padding:12px;font:12px/1.5 monospace;white-space:pre-wrap"></pre>
+
+<script>
+  window.__results = [];
+  window.__mock = { docs: new Map(), writes: [], fetchCalls: [] };
+  try {
+    localStorage.removeItem("kelas73-kisi-gemini-key");
+    localStorage.removeItem("kelas73-kisi-gemini-model");
+    localStorage.removeItem("kelas73-chat-ai-riwayat");
+  } catch (err) {}
+  window.dataSiswa = [
+    { absen: 1, namaPanggilan: "Ayu" },
+    { absen: 63, namaPanggilan: "Siswa Uji" },
+  ];
+  window.getMergedAccount = function (n) {
+    return window.dataSiswa.find((s) => Number(s.absen) === Number(n)) || null;
+  };
+  window.currentUser = { absen: 63, namaPanggilan: "Siswa Uji" };
+
+  function docApi(path) {
+    return {
+      get: function () {
+        var data = window.__mock.docs.get(path);
+        return Promise.resolve({
+          exists: data !== undefined,
+          data: function () { return data ? JSON.parse(JSON.stringify(data)) : undefined; },
+        });
+      },
+      set: function (data) {
+        window.__mock.docs.set(path, JSON.parse(JSON.stringify(data)));
+        window.__mock.writes.push({ path: path, data: JSON.parse(JSON.stringify(data)) });
+        return Promise.resolve();
+      },
+    };
+  }
+
+  window.db = {
+    collection: function (name) {
+      var chain = {
+        doc: function (id) { return docApi(name + "/" + id); },
+        where: function () { return chain; },
+        limit: function () { return chain; },
+        onSnapshot: function (cb) {
+          setTimeout(function () {
+            cb({ forEach: function () {} });
+          }, 0);
+          return function () {};
+        },
+      };
+      return chain;
+    },
+    runTransaction: function () { return Promise.reject(new Error("mock")); },
+  };
+
+  window.fetch = function (url, opt) {
+    window.__mock.fetchCalls.push({ url: String(url), body: opt && opt.body });
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: function () {
+        return Promise.resolve({
+          candidates: [{ content: { parts: [{ text: "Balasan uji dari AI." }] } }],
+        });
+      },
+    });
+  };
+
+  window.__log = [];
+  window.addEventListener("error", function (e) {
+    window.__log.push({ type: "error", msg: String(e.message || e.error) });
+    document.getElementById("log").textContent += "ERROR: " + e.message + "\n";
+  });
+</script>
+<script src="../kisi-kisi.js"></script>
+<script src="../chat.js"></script>
+<script>
+(async function () {
+  function hasil(nama, ok, detail) {
+    window.__results.push({ nama: nama, ok: !!ok, detail: detail || "" });
+    document.getElementById("log").textContent += (ok ? "PASS " : "FAIL ") + nama + (detail ? " — " + detail : "") + "\n";
+  }
+  function tunggu(fn, ms) {
+    var akhir = Date.now() + (ms || 2000);
+    return new Promise(function (resolve, reject) {
+      (function cek() {
+        var v = false;
+        try { v = fn(); } catch (err) { v = false; }
+        if (v) return resolve(v);
+        if (Date.now() > akhir) return reject(new Error("timeout"));
+        setTimeout(cek, 25);
+      })();
+    });
+  }
+  function jeda(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+
+  try {
+    await jeda(150);
+    document.querySelector('[data-page-panel="chat"]').hidden = false;
+    document.getElementById("chat-app").hidden = false;
+    document.getElementById("chat-ai-open").click();
+
+    await tunggu(function () {
+      return /belum aktif/i.test(document.getElementById("chat-pesan").textContent);
+    });
+    hasil("Tanpa key bersama: tampil belum aktif", true);
+    hasil("Tidak ada input API key untuk siswa", !document.getElementById("chat-ai-key"));
+    hasil("Input chat terkunci saat AI belum aktif", document.getElementById("chat-input").disabled);
+
+    // Key lama yang pernah ditempel siswa tidak boleh menimpa key bersama.
+    try { localStorage.setItem("kelas73-kisi-gemini-key", "AIzaSTALELOKALSISWA123456789012345"); } catch (err) {}
+
+    // Admin memasang key di Firestore, siswa menekan Coba lagi.
+    window.__mock.docs.set("aiConfig/kelas73", {
+      geminiKey: "AIzaUJI123456789012345678901234567890",
+      geminiModel: "gemini-flash-latest",
+      updatedAt: Date.now(),
+      updatedBy: 29,
+    });
+    document.getElementById("chat-ai-coba").click();
+    await tunggu(function () { return !document.getElementById("chat-input").disabled; });
+    hasil("Coba lagi memuat key bersama", true);
+    hasil("Status siap setelah key termuat", /siap bantu/i.test(document.getElementById("chat-room-status").textContent));
+
+    var input = document.getElementById("chat-input");
+    input.value = "Halo AI";
+    document.getElementById("form-chat").requestSubmit();
+    await tunggu(function () {
+      return /Balasan uji dari AI/.test(document.getElementById("chat-pesan").textContent);
+    });
+    var panggil = window.__mock.fetchCalls[window.__mock.fetchCalls.length - 1] || {};
+    hasil("AI Chat memakai key bersama", /key=AIzaUJI123456789012345678901234567890/.test(String(panggil.url)));
+    hasil("Key lokal lama siswa diabaikan", !/STALELOKALSISWA/.test(String(panggil.url)));
+    hasil("Pesan siswa tampil", /Halo AI/.test(document.getElementById("chat-pesan").textContent));
+
+    // Perangkat admin tidak menerbitkan key lokal tanpa aksi Simpan/Tes.
+    try { localStorage.setItem("kelas73-kisi-gemini-key", "AQ.KEYADMINLOKAL12345678901234567890"); } catch (err) {}
+    window.currentUser = { absen: 29, namaPanggilan: "Admin" };
+    window.kisiKisiAkunBerubah();
+    await jeda(80);
+    var tetap = window.__mock.docs.get("aiConfig/kelas73");
+    hasil("Tanpa Simpan, key lokal tidak otomatis tersebar", tetap.geminiKey === "AIzaUJI123456789012345678901234567890");
+
+    var salah = window.__results.filter(function (r) { return !r.ok; });
+    window.__selesai = { total: window.__results.length, gagal: salah.length };
+    document.getElementById("log").textContent += "\nSELESAI " + window.__results.length + " cek, gagal " + salah.length + "\n";
+  } catch (err) {
+    window.__selesai = { total: window.__results.length, gagal: 1, error: String(err && err.message || err) };
+    document.getElementById("log").textContent += "STOP: " + (err && err.message || err) + "\n";
+  }
+})();
+</script>
+</body>
+</html>

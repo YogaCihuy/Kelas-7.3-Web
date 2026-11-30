@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak 3D · uji visual</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../polish.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../streak3d.css">
+<style>
+  body { margin: 0; padding: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; align-items: start; }
+  .demo { margin: 0; }
+  .demo > h3 { margin: 0 0 8px; font-size: .78rem; color: #4f6f5d; letter-spacing: .02em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<h1>Streak 3D — uji visual (pohon, hewan, aksesoris, mainan)</h1>
+<div id="app" class="grid"></div>
+<script src="../streak3d.js"></script>
+<script>
+  const pohon = [
+    ["Pohon tahap 0", 0],
+    ["Pohon tahap 1", 1],
+    ["Pohon tahap 2", 2],
+    ["Pohon tahap 3", 3],
+    ["Pohon tahap 4", 4],
+    ["Pohon tahap 5 + bunga", 5],
+  ];
+  const hewan = [
+    ["Kucing + kacamata + bola", { jenis: "kucing", baju: "kacamata", mainan: "bola" }],
+    ["Kucing + bandana + robot", { jenis: "kucing", baju: "bandana", mainan: "robot" }],
+    ["Anjing + topi + tulang", { jenis: "anjing", baju: "topi", mainan: "tulang" }],
+    ["Anjing + jaket + bola", { jenis: "anjing", baju: "jaket", mainan: "bola" }],
+    ["Panda + mahkota + boneka", { jenis: "panda", baju: "mahkota", mainan: "boneka" }],
+    ["Kucing polos", { jenis: "kucing", baju: "", mainan: "" }],
+  ];
+
+  const scene =
+    '<span class="scene" aria-hidden="true">' +
+    '<span class="scene-sun"></span>' +
+    '<span class="scene-cloud scene-cloud-1">☁️</span>' +
+    '<span class="scene-cloud scene-cloud-2">☁️</span>' +
+    '<span class="scene-hill scene-hill-1"></span>' +
+    '<span class="scene-hill scene-hill-2"></span>' +
+    '<span class="scene-grass scene-grass-1">🌿</span>' +
+    '<span class="scene-grass scene-grass-2">🌱</span>' +
+    '<span class="scene-grass scene-grass-3">🌿</span>' +
+    "</span>";
+
+  const app = document.getElementById("app");
+  app.innerHTML =
+    pohon.map(([label, tahap]) =>
+      '<section class="demo"><h3>' + label + '</h3>' +
+      '<article class="streak-card"><div class="pohon-stage" data-stage="' + tahap + '">' + scene +
+      Streak3D.pohon({ tahap: tahap }) +
+      '<span class="daun-gugur daun-gugur-1">🍂</span><span class="daun-gugur daun-gugur-2">🍃</span>' +
+      '<span class="daun-gugur daun-gugur-3">🍂</span></div>' +
+      '<p class="streak-hint">Siram pohon setiap hari biar streak gak putus.</p>' +
+      '<div class="streak-actions"><button class="btn-primary" type="button">💧 Siram · +2 coin</button>' +
+      '<button class="btn-secondary" type="button">🍂 Bersihkan Daun · +5 coin</button></div></article></section>'
+    ).join("") +
+    hewan.map(([label, opt]) =>
+      '<section class="demo"><h3>' + label + '</h3>' +
+      '<article class="streak-card"><div class="pet-stage">' + scene +
+      Streak3D.hewan(opt) +
+      '<span class="pet-mood happy"><span class="pet-mood-emoji">😊</span><span class="pet-mood-text">Sehat!</span></span>' +
+      '<span class="pet-sparkle pet-sparkle-1">✨</span><span class="pet-sparkle pet-sparkle-2">✨</span>' +
+      '<span class="pet-sparkle pet-sparkle-3">✨</span></div>' +
+      '<p class="streak-hint">Beri makan + minum setiap hari buat jaga streak.</p>' +
+      '<div class="pet-actions"><button class="btn-secondary" type="button">🍖 Makanan Biasa · 1 coin</button>' +
+      '<button class="btn-secondary" type="button">💧 Air Minum · Gratis</button></div></article></section>'
+    ).join("");
+
+  Streak3D.init(app);
+</script>
+</body>
+</html>
