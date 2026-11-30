@@ -238,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupSosial();
   setupPickerModal();
   setupAccountUI();
+  setupConsole();
   if (typeof window.guruInit === "function") window.guruInit();
   setupInfoTab();
   setupMedsosTab();
@@ -2682,9 +2683,9 @@ function setupAccountUI() {
     openEditProfilModal(currentUser.absen);
   });
 
-  document.getElementById("btn-kelola-guru").addEventListener("click", () => {
+  document.getElementById("btn-console").addEventListener("click", () => {
     closeAccountPanels();
-    if (typeof window.guruBukaKelola === "function") window.guruBukaKelola();
+    bukaConsole();
   });
 
   document.getElementById("btn-edit-credentials").addEventListener("click", () => {
@@ -2692,12 +2693,6 @@ function setupAccountUI() {
     document.getElementById("form-edit-credentials").reset();
     document.getElementById("cred-error").hidden = true;
     openModal(document.getElementById("modal-edit-credentials"));
-  });
-
-  document.getElementById("btn-kelola-admin").addEventListener("click", () => {
-    closeAccountPanels();
-    renderKelolaAdmin();
-    openModal(document.getElementById("modal-kelola-admin"));
   });
 
   setupModalDismiss(document.getElementById("modal-login"));
@@ -2840,8 +2835,7 @@ function updateAccountUI() {
   const label = document.getElementById("account-label");
   const helloName = document.getElementById("account-hello-name");
   const roleBadge = document.getElementById("account-role-badge");
-  const btnKelolaAdmin = document.getElementById("btn-kelola-admin");
-  const btnKelolaGuru = document.getElementById("btn-kelola-guru");
+  const btnConsole = document.getElementById("btn-console");
 
   if (currentUser) {
     label.textContent = currentUser.namaPanggilan;
@@ -2855,17 +2849,12 @@ function updateAccountUI() {
     } else {
       roleBadge.hidden = true;
     }
-    btnKelolaAdmin.hidden = currentUser.isGuru || currentUser.role !== "owner";
   } else {
     label.textContent = "Akun";
   }
-  if (btnKelolaGuru) {
-    btnKelolaGuru.hidden = !(
-      currentUser &&
-      !currentUser.isGuru &&
-      (currentUser.role === "admin" || currentUser.role === "owner")
-    );
-  }
+  if (btnConsole) btnConsole.hidden = !akunOwner();
+  const modalConsole = document.getElementById("modal-console");
+  if (modalConsole && !modalConsole.hidden && !akunOwner()) closeModal(modalConsole);
   updateInfoEditButtonVisibility();
   updateMedsosEditVisibility();
   updatePollingCreateVisibility();
@@ -3176,6 +3165,233 @@ function renderKelolaAdmin() {
       }
     });
   });
+}
+
+/* ===================================================
+   9b. CONSOLE OWNER (absen 29)
+=================================================== */
+function akunOwner() {
+  return !!(
+    currentUser &&
+    !currentUser.isGuru &&
+    Number(currentUser.absen) === 29 &&
+    currentUser.role === "owner"
+  );
+}
+
+function setupConsole() {
+  const modal = document.getElementById("modal-console");
+  if (!modal) return;
+  setupModalDismiss(modal);
+
+  document.getElementById("console-open-admin").addEventListener("click", () => {
+    renderKelolaAdmin();
+    closeModal(modal);
+    openModal(document.getElementById("modal-kelola-admin"));
+  });
+
+  document.getElementById("console-open-guru").addEventListener("click", () => {
+    closeModal(modal);
+    if (typeof window.guruBukaKelola === "function") window.guruBukaKelola();
+  });
+
+  document.getElementById("console-open-fishing").addEventListener("click", bukaConsoleFishing);
+  document.getElementById("console-fishing-back").addEventListener("click", () => {
+    document.getElementById("console-fishing").hidden = true;
+    document.getElementById("console-home").hidden = false;
+    consolePesan("");
+  });
+  document.getElementById("console-fish-rarity").addEventListener("change", isiIkanConsole);
+  document.getElementById("console-pilih-secret").addEventListener("click", () => {
+    document.getElementById("console-fish-rarity").value = "secret";
+    isiIkanConsole();
+  });
+  document.getElementById("form-console-fishing").addEventListener("submit", (e) => {
+    e.preventDefault();
+    kirimHadiahConsole("fish", e.currentTarget);
+  });
+  document.getElementById("form-console-coins").addEventListener("submit", (e) => {
+    e.preventDefault();
+    kirimHadiahConsole("coins", e.currentTarget);
+  });
+}
+
+function bukaConsole() {
+  if (!akunOwner()) return;
+  document.getElementById("console-home").hidden = false;
+  document.getElementById("console-fishing").hidden = true;
+  consolePesan("");
+  openModal(document.getElementById("modal-console"));
+}
+
+function bukaConsoleFishing() {
+  if (!akunOwner()) return;
+  isiTargetConsole();
+  isiRarityConsole();
+  isiIkanConsole();
+  consolePesan("");
+  document.getElementById("console-home").hidden = true;
+  document.getElementById("console-fishing").hidden = false;
+}
+
+function isiTargetConsole() {
+  const sel = document.getElementById("console-target");
+  const sebelumnya = sel.value;
+  sel.innerHTML = "";
+
+  if (currentUser) {
+    const opt = document.createElement("option");
+    opt.value = String(currentUser.absen);
+    opt.textContent = `${currentUser.namaPanggilan} (gw sendiri)`;
+    sel.appendChild(opt);
+  }
+
+  const grupSiswa = document.createElement("optgroup");
+  grupSiswa.label = "Siswa";
+  dataSiswa.forEach((siswa) => {
+    if (Number(siswa.absen) === 29) return;
+    const merged = getMergedAccount(siswa.absen);
+    const opt = document.createElement("option");
+    opt.value = String(siswa.absen);
+    opt.textContent = `${merged.namaPanggilan} (absen ${String(siswa.absen).padStart(2, "0")})`;
+    grupSiswa.appendChild(opt);
+  });
+  if (grupSiswa.children.length) sel.appendChild(grupSiswa);
+
+  const daftarGuru = typeof window.guruDaftar === "function" ? window.guruDaftar() : [];
+  if (daftarGuru.length) {
+    const grupGuru = document.createElement("optgroup");
+    grupGuru.label = "Guru";
+    daftarGuru.forEach((guru) => {
+      const opt = document.createElement("option");
+      opt.value = String(guru.absen);
+      opt.textContent = `${guru.namaPanggilan} (guru ${guru.absen})`;
+      grupGuru.appendChild(opt);
+    });
+    sel.appendChild(grupGuru);
+  }
+
+  if (sebelumnya) sel.value = sebelumnya;
+}
+
+function isiRarityConsole() {
+  const sel = document.getElementById("console-fish-rarity");
+  const sebelumnya = sel.value;
+  sel.innerHTML = "";
+  const semua = document.createElement("option");
+  semua.value = "";
+  semua.textContent = "Semua rarity";
+  sel.appendChild(semua);
+  const cat = window.FishingCatalog;
+  if (cat) {
+    cat.RARITY_ORDER.forEach((r) => {
+      const info = cat.RARITY_INFO[r] || {};
+      const opt = document.createElement("option");
+      opt.value = r;
+      opt.textContent = r === "secret" ? "Secret (paling langka)" : `${info.label || r}${info.labelId ? ` (${info.labelId})` : ""}`;
+      sel.appendChild(opt);
+    });
+  }
+  sel.value = sebelumnya || "";
+}
+
+function isiIkanConsole() {
+  const sel = document.getElementById("console-fish-id");
+  const rarity = document.getElementById("console-fish-rarity").value;
+  sel.innerHTML = "";
+  const cat = window.FishingCatalog;
+  if (!cat) return;
+  cat.RARITY_ORDER.forEach((r) => {
+    if (rarity && r !== rarity) return;
+    const daftar = cat.FISH.filter((f) => f.rarity === r);
+    if (!daftar.length) return;
+    const info = cat.RARITY_INFO[r] || {};
+    const grup = document.createElement("optgroup");
+    grup.label = `${info.label || r} (${daftar.length} ikan)`;
+    daftar.forEach((fish) => {
+      const opt = document.createElement("option");
+      opt.value = fish.id;
+      opt.textContent = `${fish.name} - ${Number(fish.value).toLocaleString("id-ID")} coin`;
+      grup.appendChild(opt);
+    });
+    sel.appendChild(grup);
+  });
+}
+
+function consolePesan(teks, salah) {
+  const status = document.getElementById("console-status");
+  const error = document.getElementById("console-error");
+  status.hidden = true;
+  error.hidden = true;
+  if (!teks) return;
+  if (salah) {
+    error.textContent = teks;
+    error.hidden = false;
+  } else {
+    status.textContent = teks;
+    status.hidden = false;
+  }
+}
+
+async function kirimHadiahConsole(mode, form) {
+  if (!akunOwner()) {
+    consolePesan("Cuma akun Owner (29) yang bisa ngasih hadiah.", true);
+    return;
+  }
+  const target = Number(document.getElementById("console-target").value);
+  if (!Number.isInteger(target) || target < 1 || target > 64) {
+    consolePesan("Pilih tujuan dulu.", true);
+    return;
+  }
+  if (!window.FishingLocal || typeof window.FishingLocal.call !== "function") {
+    consolePesan("Mesin Fishing belum siap. Muat ulang halaman.", true);
+    return;
+  }
+
+  const payload = { absen: target, mode };
+  if (mode === "fish") {
+    payload.fishId = document.getElementById("console-fish-id").value;
+    payload.qty = Math.floor(Number(document.getElementById("console-fish-qty").value));
+    if (!payload.fishId) {
+      consolePesan("Pilih ikannya dulu.", true);
+      return;
+    }
+    if (!Number.isInteger(payload.qty) || payload.qty < 1 || payload.qty > 999) {
+      consolePesan("Jumlah ikan harus 1 sampai 999.", true);
+      return;
+    }
+  } else {
+    payload.amount = Math.floor(Number(document.getElementById("console-coins").value));
+    if (!Number.isInteger(payload.amount) || payload.amount < 1) {
+      consolePesan("Jumlah duit harus angka di atas 0.", true);
+      return;
+    }
+  }
+
+  const tombol = form.querySelector('button[type="submit"]');
+  if (tombol) tombol.disabled = true;
+  consolePesan("");
+  try {
+    const hasil = await window.FishingLocal.call("give", payload);
+    const cat = window.FishingCatalog;
+    const ikan = mode === "fish" && cat ? cat.FISH_BY_ID[payload.fishId] : null;
+    const siapa = hasil && hasil.name ? hasil.name : "target";
+    if (mode === "fish") {
+      consolePesan(`Berhasil: ${ikan ? ikan.name : payload.fishId} x${payload.qty} buat ${siapa}. Koleksi sekarang ${Number(hasil.totalCaught || 0).toLocaleString("id-ID")} ikan.`);
+    } else {
+      consolePesan(`Berhasil: duit +${payload.amount.toLocaleString("id-ID")} buat ${siapa}. Saldo sekarang ${Number(hasil.coins || 0).toLocaleString("id-ID")} coin.`);
+    }
+    SoundFX.resultReveal();
+    if (currentUser && Number(currentUser.absen) === target) {
+      const view = document.getElementById("game-fishing-view");
+      if (view && !view.hidden && typeof window.fishingBuka === "function") window.fishingBuka(true);
+    }
+  } catch (err) {
+    consolePesan(String((err && err.message) || "Gagal ngasih hadiah."), true);
+    SoundFX.errorSound();
+  } finally {
+    if (tombol) tombol.disabled = false;
+  }
 }
 
 /* ===================================================
@@ -4379,6 +4595,15 @@ async function simpanGameProfil(e) {
 
 /* ===== Update List (footer) ===== */
 const UPDATE_LOG = [
+  {
+    tanggal: "30/11/26",
+    items: [
+      "Version 2.33.0 Menu Akun Owner Sekarang Satu Tombol Console: Atur Admin, Atur Akun Guru, dan alat ngatur lain dikumpulin di satu panel",
+      "Version 2.33.0 Console Punya Bagian Games > Fishing: Owner Bisa Kasih Ikan Apa Aja, Termasuk Secret, ke Siswa, Guru, atau Diri Sendiri",
+      "Version 2.33.0 Owner Juga Bisa Kasih Duit (Coins) Fishing ke Akun Mana Saja, Saldo Langsung Nambah dan Aman dari Batas Maksimal",
+      "Version 2.33.0 Keamanan Owner Dikunci: Role Owner Cuma Bisa Nempel di Akun Absen 29 dan Tidak Bisa Dibuat atau Dipindah Orang Lain",
+    ],
+  },
   {
     tanggal: "28/11/26",
     items: [

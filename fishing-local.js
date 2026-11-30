@@ -639,6 +639,73 @@
     };
   }
 
+  /* Hadiah dari Console Owner. Bukan bagian gameplay, jadi stats.catches
+     tidak diubah; hanya isi tas, koleksi, total, dan saldo. */
+  async function aksiGive(data) {
+    const pelaku = pengguna();
+    if (!pelaku || pelaku.isGuru || Number(pelaku.absen) !== 29 || pelaku.role !== "owner") {
+      throw galat("Cuma akun Owner (29) yang bisa ngasih hadiah.", "permission-denied");
+    }
+    const target = Math.floor(Number(data.absen));
+    if (!Number.isInteger(target) || target < 1 || target > 64) {
+      throw galat("Tujuan hadiah tidak valid.", "invalid-argument");
+    }
+    const mode = data.mode === "fish" ? "fish" : data.mode === "coins" ? "coins" : "";
+    if (!mode) throw galat("Jenis hadiah tidak dikenal.", "invalid-argument");
+
+    let ikan = null;
+    let qty = 0;
+    let duit = 0;
+    if (mode === "fish") {
+      ikan = DATA.FISH_BY_ID[data.fishId];
+      if (!ikan) throw galat("Ikan tidak ada di katalog.", "invalid-argument");
+      qty = Math.floor(Number(data.qty));
+      if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
+        throw galat("Jumlah ikan harus 1 sampai 999.", "invalid-argument");
+      }
+    } else {
+      duit = Math.floor(Number(data.amount));
+      if (!Number.isInteger(duit) || duit < 1 || duit > 1000000000) {
+        throw galat("Jumlah duit harus 1 sampai 1.000.000.000.", "invalid-argument");
+      }
+    }
+
+    const ref = refState(target);
+    const nama = namaSesi(target);
+    const hasil = await fs().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const s = snap.exists ? lengkapiState(snap.data()) : stateAwal(target, nama);
+      if (mode === "fish") {
+        s.fish[ikan.id] = Math.floor(Number(s.fish[ikan.id]) || 0) + qty;
+        const rec = s.collection[ikan.id] || { caught: 0, firstAt: Date.now() };
+        s.collection[ikan.id] = {
+          caught: Math.floor(Number(rec.caught) || 0) + qty,
+          firstAt: ms(rec.firstAt) || Date.now(),
+        };
+        s.totalCaught = Math.floor(Number(s.totalCaught) || 0) + qty;
+        s.stats.byRarity[ikan.rarity] = Math.floor(Number(s.stats.byRarity[ikan.rarity]) || 0) + qty;
+      } else {
+        s.coins = Math.min(1000000000, Math.floor(Number(s.coins) || 0) + duit);
+      }
+      s.totalValue = hitungTotalValue(s);
+      s.updatedAt = Date.now();
+      tx.set(ref, s);
+      return s;
+    });
+
+    return {
+      ok: true,
+      target,
+      mode,
+      fishId: ikan ? ikan.id : "",
+      name: hasil.name,
+      coins: hasil.coins,
+      totalCaught: hasil.totalCaught,
+      totalValue: hasil.totalValue,
+      serverNow: Date.now(),
+    };
+  }
+
   async function aksiCast(data) {
     const absen = sesi(data);
     const ref = refState(absen);
@@ -1389,6 +1456,7 @@
       return { ok: true, catalog: katalogClient(), serverNow: Date.now() };
     }
     if (action === "ensure") return aksiEnsure(data);
+    if (action === "give") return aksiGive(data);
     if (action === "cast") return aksiCast(data);
     if (action === "strike") return aksiStrike(data);
     if (action === "sell") return aksiSell(data);

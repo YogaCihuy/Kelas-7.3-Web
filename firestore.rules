@@ -2,14 +2,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // PENANDA VERSI: "hardening-v1-2026-11-25" — kalau di Rules Console
+    // PENANDA VERSI: "hardening-v2-ownerlock-2026-11-30" — kalau di Rules Console
     // belum ada tulisan ini, berarti rules lama masih dipakai.
 
     // Data akun siswa: nama panggilan, bio, username/password login custom, role, dll.
+    // Role "owner" dipaku ke dokumen absen 29: nggak bisa dibuat atau dipindah
+    // dari client. Akun lain cuma boleh member <-> admin lewat menu Console.
     match /accounts/{absen} {
       allow read: if true;
-      allow create, update: if isValidAccount(request.resource.data)
-        && (!('absen' in request.resource.data) || string(request.resource.data.absen) == absen);
+      allow create: if isValidAccount(request.resource.data)
+        && (!('absen' in request.resource.data) || string(request.resource.data.absen) == absen)
+        && (!('role' in request.resource.data)
+            || (absen == '29' && request.resource.data.role == 'owner')
+            || (absen != '29' && request.resource.data.role in ['member', 'admin']));
+      allow update: if isValidAccount(request.resource.data)
+        && (!('absen' in request.resource.data) || string(request.resource.data.absen) == absen)
+        && peranAkunAman(request.resource.data, resource.data, absen);
       allow delete: if false; // akun nggak pernah dihapus dari app, jadi diblok total
     }
 
@@ -856,6 +864,20 @@ service cloud.firestore {
         && (!('draw' in d) || d.draw is bool)
         && (!('durationMs' in d) || d.durationMs is number)
         && (!('startedAt' in d) || d.startedAt == null || d.startedAt is number);
+    }
+
+    function peranAkunAman(baru, lama, absen) {
+      return (absen == '29' && peranOwnerTetap(baru, lama))
+        || (absen != '29' && peranBiasaAman(baru));
+    }
+
+    function peranOwnerTetap(baru, lama) {
+      return (!('role' in baru) || baru.role == 'owner')
+        && (!('role' in lama) || lama.role == 'owner');
+    }
+
+    function peranBiasaAman(baru) {
+      return !('role' in baru) || baru.role in ['member', 'admin'];
     }
 
     function isValidAccount(d) {

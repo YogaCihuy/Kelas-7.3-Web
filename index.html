@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <link rel="stylesheet" href="polish.css?v=11">
 <link rel="stylesheet" href="streak3d.css?v=2">
 <link rel="stylesheet" href="timer.css?v=1">
@@ -225,8 +225,7 @@
       <p class="account-hello">Halo, <strong id="account-hello-name"></strong> <span id="account-role-badge" class="role-badge" hidden></span></p>
       <button id="btn-edit-profil" class="account-menu-item">Edit Profil</button>
       <button id="btn-edit-credentials" class="account-menu-item">Ganti Username & Password</button>
-      <button id="btn-kelola-admin" class="account-menu-item" hidden>Kelola Admin</button>
-      <button id="btn-kelola-guru" class="account-menu-item" hidden>Atur Akun Guru</button>
+      <button id="btn-console" class="account-menu-item" hidden>Console</button>
       <button id="btn-logout" class="account-menu-item account-menu-danger">Logout</button>
     </div>
   </div>
@@ -1190,7 +1189,7 @@
 
   <footer class="footer">
     <p>Created by Yoga</p>
-    <button class="footer-link" type="button" data-open-updates>Version 2.32.0</button>
+    <button class="footer-link" type="button" data-open-updates>Version 2.33.0</button>
     <button class="footer-link" type="button" data-open-updates>Last Update (28/11/26)</button>
   </footer>
 
@@ -1624,6 +1623,69 @@
     </div>
   </div>
 
+  <!-- MODAL CONSOLE OWNER (khusus absen 29) -->
+  <div id="modal-console" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide" role="dialog" aria-modal="true" aria-labelledby="console-title">
+      <button class="modal-close" data-close-modal aria-label="Tutup">&times;</button>
+      <h3 id="console-title">Console</h3>
+      <p class="form-hint">Pusat ngatur kelas &amp; game. Khusus akun Owner (absen 29).</p>
+
+      <div id="console-home">
+        <h4 class="console-section-title">Kelola Akun</h4>
+        <div class="console-grid">
+          <button id="console-open-admin" class="console-tile" type="button">
+            <strong>Atur Admin</strong>
+            <small>Centang siswa yang jadi Admin</small>
+          </button>
+          <button id="console-open-guru" class="console-tile" type="button">
+            <strong>Atur Akun Guru</strong>
+            <small>Tambah, edit, dan atur akun guru</small>
+          </button>
+        </div>
+
+        <h4 class="console-section-title">Games</h4>
+        <div class="console-grid">
+          <button id="console-open-fishing" class="console-tile" type="button">
+            <strong>Fishing</strong>
+            <small>Kasih ikan, Secret, dan duit ke siapa aja</small>
+          </button>
+        </div>
+      </div>
+
+      <div id="console-fishing" hidden>
+        <button id="console-fishing-back" class="btn-text-only console-back" type="button">Balik ke Console</button>
+        <h4 class="console-section-title">Fishing &middot; Kasih Hadiah</h4>
+
+        <div class="account-form">
+          <label for="console-target">Kasih ke siapa?</label>
+          <select id="console-target"></select>
+        </div>
+
+        <form id="form-console-fishing" class="account-form">
+          <label for="console-fish-rarity">Rarity Ikan</label>
+          <select id="console-fish-rarity"></select>
+          <div class="console-quick">
+            <button type="button" class="console-chip" id="console-pilih-secret">Pilih semua Secret</button>
+          </div>
+          <label for="console-fish-id">Ikan</label>
+          <select id="console-fish-id"></select>
+          <label for="console-fish-qty">Jumlah</label>
+          <input id="console-fish-qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric">
+          <button type="submit" class="btn-primary btn-block">Kasih Ikan</button>
+        </form>
+
+        <form id="form-console-coins" class="account-form console-coins-form">
+          <label for="console-coins">Kasih Duit (coins)</label>
+          <input id="console-coins" type="number" min="1" max="1000000000" step="1" value="1000" inputmode="numeric">
+          <button type="submit" class="btn-secondary btn-block">Kasih Duit</button>
+        </form>
+
+        <p id="console-status" class="form-hint" hidden></p>
+        <p id="console-error" class="form-error" hidden></p>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL EDIT MEDIA SOSIAL (Admin & Owner) -->
   <div id="modal-edit-medsos" class="modal-overlay" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="medsos-edit-title">
@@ -1741,10 +1803,10 @@
 <script src="data.js?v=2"></script>
 <script src="guru.js?v=3"></script>
 <script src="streak3d.js?v=2"></script>
-<script src="script.js?v=86"></script>
+<script src="script.js?v=87"></script>
 <script src="guess-color.js?v=3"></script>
 <script src="fishing-catalog.js?v=9"></script>
-<script src="fishing-local.js?v=12"></script>
+<script src="fishing-local.js?v=13"></script>
 <script src="fishing.js?v=24"></script>
 <script src="tableverse-config.js?v=2"></script>
 <script src="tableverse-chess.js?v=1"></script>
