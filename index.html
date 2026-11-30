@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="blockblast.css?v=3">
 <link rel="stylesheet" href="sudoku.css?v=1">
 <link rel="stylesheet" href="rubik.css?v=1">
+<link rel="stylesheet" href="hanoi.css?v=1">
 <link rel="stylesheet" href="island.css?v=2">
 <link rel="stylesheet" href="survival.css?v=4">
 <link rel="stylesheet" href="haunted.css?v=3">
@@ -908,6 +909,85 @@
           </div>
         </div>
 
+        <div id="game-hanoi-view" hidden>
+          <div class="game-topbar">
+            <button id="btn-hanoi-back" class="btn-text-only game-back" type="button">&#8592; Semua Game</button>
+            <span class="game-coin" aria-live="polite">&#128508; Tower of Hanoi</span>
+          </div>
+
+          <div class="section-head">
+            <h2>Tower of Hanoi</h2>
+            <p class="section-sub">Pindahkan semua ring dari tiang kiri ke tiang kanan. Satu langkah satu ring, dan ring besar tidak boleh menimpa ring kecil. Pilih 3 sampai 20 ring, lalu pecahkan rekormu.</p>
+          </div>
+
+          <div id="hn-app" class="hn-app">
+            <div class="hn-ringbar">
+              <div class="hn-ringbar-head">
+                <strong>Jumlah Ring</strong>
+                <span id="hn-ring-info" class="hn-ring-info">5 ring · minimal 31 langkah</span>
+              </div>
+              <div id="hn-rings" class="hn-rings" role="group" aria-label="Pilih jumlah ring"></div>
+            </div>
+
+            <div id="hn-stage" class="hn-stage">
+              <canvas id="hn-canvas" class="hn-canvas" aria-label="Menara Hanoi 3D. Ketuk tiang untuk mengambil atau meletakkan ring."></canvas>
+
+              <div class="hn-hud">
+                <div class="hn-stat">
+                  <span>Waktu</span>
+                  <strong id="hn-time">00:00.0</strong>
+                </div>
+                <div class="hn-stat">
+                  <span>Langkah</span>
+                  <strong id="hn-moves">0</strong>
+                </div>
+                <div class="hn-stat hn-stat-wide">
+                  <span>Status</span>
+                  <strong id="hn-status">Siap</strong>
+                </div>
+              </div>
+
+              <div id="hn-over" class="hn-overlay" hidden>
+                <div class="hn-overlay-card">
+                  <span id="hn-over-icon" class="hn-overlay-icon" aria-hidden="true">&#127942;</span>
+                  <h3 id="hn-over-title">Selesai!</h3>
+                  <strong id="hn-over-summary" class="hn-over-summary">31 langkah · 00:42.0</strong>
+                  <p id="hn-over-note" class="hn-overlay-note"></p>
+                  <div class="hn-over-actions">
+                    <button class="btn-primary" type="button" data-hn-action="ulang">Main Lagi</button>
+                    <button class="btn-secondary" type="button" data-hn-action="tutup-over">Lihat Menara</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hn-actions">
+              <button class="btn-secondary" type="button" data-hn-action="undo">&#8630; Undo</button>
+              <button class="btn-secondary" type="button" data-hn-action="ulang">&#8635; Ulangi</button>
+              <button class="btn-secondary" type="button" data-hn-action="petunjuk">&#128161; Petunjuk</button>
+            </div>
+
+            <div class="hn-grid">
+              <article class="hn-card">
+                <div class="hn-card-head">
+                  <h3>Statistikmu</h3>
+                  <span id="hn-stats-badge">Belum main</span>
+                </div>
+                <div id="hn-stats" class="hn-stats"></div>
+              </article>
+              <article class="hn-card">
+                <div class="hn-card-head">
+                  <h3>Peringkat</h3>
+                  <span id="hn-rank-ring">5 ring</span>
+                </div>
+                <div id="hn-rank" class="hn-rank"></div>
+              </article>
+            </div>
+
+            <p id="hn-notice" class="hn-notice" aria-live="polite"></p>
+          </div>
+        </div>
+
         <div id="game-island-view" hidden>
           <div class="game-topbar">
             <button id="btn-island-back" class="btn-text-only game-back" type="button">&#8592; Semua Game</button>
@@ -1189,8 +1269,8 @@
 
   <footer class="footer">
     <p>Created by Yoga</p>
-    <button class="footer-link" type="button" data-open-updates>Version 2.33.0</button>
-    <button class="footer-link" type="button" data-open-updates>Last Update (28/11/26)</button>
+    <button class="footer-link" type="button" data-open-updates>Version 2.34.0</button>
+    <button class="footer-link" type="button" data-open-updates>Last Update (30/11/26)</button>
   </footer>
 
   <!-- MODAL DETAIL SISWA -->
@@ -1803,7 +1883,7 @@
 <script src="data.js?v=2"></script>
 <script src="guru.js?v=3"></script>
 <script src="streak3d.js?v=2"></script>
-<script src="script.js?v=87"></script>
+<script src="script.js?v=88"></script>
 <script src="guess-color.js?v=3"></script>
 <script src="fishing-catalog.js?v=9"></script>
 <script src="fishing-local.js?v=13"></script>
@@ -1819,6 +1899,7 @@
 <script src="sudoku.js?v=1"></script>
 <script src="rubik-engine.js?v=1"></script>
 <script src="rubik.js?v=1"></script>
+<script src="hanoi.js?v=1"></script>
 <script src="island-catalog.js?v=1"></script>
 <script src="island-local.js?v=1"></script>
 <script src="island.js?v=3"></script>

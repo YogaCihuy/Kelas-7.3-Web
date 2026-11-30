@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // PENANDA VERSI: "hardening-v2-ownerlock-2026-11-30" — kalau di Rules Console
+    // PENANDA VERSI: "hardening-v3-hanoi-2026-11-30" — kalau di Rules Console
     // belum ada tulisan ini, berarti rules lama masih dipakai.
 
     // Data akun siswa: nama panggilan, bio, username/password login custom, role, dll.
@@ -436,6 +436,34 @@ service cloud.firestore {
         && d.solves <= 1000000
         && d.createdAt is number
         && d.updatedAt is number;
+    }
+
+    // ── TOWER OF HANOI (puzzle tanpa server) ─────────────────
+    // Satu dokumen per akun berisi statistik per jumlah ring
+    // (3 sampai 20). Langkah dihitung di browser; rules cuma
+    // menjaga bentuk dokumen dan ukuran peta levelnya.
+    match /hanoi/{absen} {
+      allow read: if true;
+      allow create, update: if string(request.resource.data.absen) == absen
+        && isValidHanoi(request.resource.data);
+      allow delete: if false;
+    }
+
+    function isValidHanoi(d) {
+      return d.keys().hasOnly(['absen','name','levels','createdAt','updatedAt'])
+        && d.keys().hasAll(['absen','name','levels','createdAt','updatedAt'])
+        && d.absen is number
+        && d.absen >= 1
+        && d.absen <= 64
+        && d.name is string
+        && d.name.size() >= 1
+        && d.name.size() <= 60
+        && d.levels is map
+        && d.levels.size() <= 18
+        && d.createdAt is number
+        && d.createdAt > 0
+        && d.updatedAt is number
+        && d.updatedAt > 0;
     }
 
     // ── SURVIVAL ARENA ──────────────────────────────────────

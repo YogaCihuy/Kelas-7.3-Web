@@ -1981,6 +1981,13 @@ function setupPageTabs() {
           const listView = document.getElementById("games-list-view");
           if (listView) listView.hidden = false;
         }
+        const hnView = document.getElementById("game-hanoi-view");
+        if (hnView && !hnView.hidden) {
+          if (typeof window.hanoiTutup === "function") window.hanoiTutup();
+          hnView.hidden = true;
+          const listView = document.getElementById("games-list-view");
+          if (listView) listView.hidden = false;
+        }
         const islView = document.getElementById("game-island-view");
         if (islView && !islView.hidden) {
           if (typeof window.islandTutup === "function") window.islandTutup();
@@ -4264,6 +4271,7 @@ function updateGamesAccount() {
   if (typeof window.blockblastAkunBerubah === "function") window.blockblastAkunBerubah(currentUser || null);
   if (typeof window.sudokuAkunBerubah === "function") window.sudokuAkunBerubah(currentUser || null);
   if (typeof window.rubikAkunBerubah === "function") window.rubikAkunBerubah(currentUser || null);
+  if (typeof window.hanoiAkunBerubah === "function") window.hanoiAkunBerubah(currentUser || null);
   if (typeof window.islandAkunBerubah === "function") window.islandAkunBerubah(currentUser || null);
 
   if (!absen) {
@@ -4595,6 +4603,15 @@ async function simpanGameProfil(e) {
 
 /* ===== Update List (footer) ===== */
 const UPDATE_LOG = [
+  {
+    tanggal: "30/11/26",
+    items: [
+      "Version 2.34.0 Game Baru Tower of Hanoi: Pindahkan Ring 3D Voxel ke Tiang Tujuan Tanpa Menimpa Ring Kecil",
+      "Version 2.34.0 Jumlah Ring Bisa Dipilih 3 Sampai 20, Lengkap dengan Jumlah Langkah Minimal Tiap Level",
+      "Version 2.34.0 Ada Statistik per Level: Menang, Rekor Langkah, Waktu Tercepat, Total Langkah, dan Total Waktu",
+      "Version 2.34.0 Peringkat per Jumlah Ring Berdasarkan Rekor Langkah Terbaik, Ditambah Undo, Ulangi, dan Petunjuk",
+    ],
+  },
   {
     tanggal: "30/11/26",
     items: [
@@ -5045,7 +5062,7 @@ function setupThemeSettings() {
 }
 
 /* ===== Pengaturan urutan game ===== */
-const GAME_IDS_ATUR = ["timer", "guesscolor", "tableverse", "fishing", "streak", "quiz", "blockblast", "sudoku", "rubik", "island", "survival", "haunted"];
+const GAME_IDS_ATUR = ["timer", "guesscolor", "tableverse", "fishing", "streak", "quiz", "blockblast", "sudoku", "rubik", "hanoi", "island", "survival", "haunted"];
 const GAME_INFO_ATUR = {
   timer: { judul: "Timer", icon: "⏱️" },
   guesscolor: { judul: "Guess the Color", icon: "🎨" },
@@ -5056,6 +5073,7 @@ const GAME_INFO_ATUR = {
   blockblast: { judul: "Block Blast", icon: "🧩" },
   sudoku: { judul: "Sudoku", icon: "🔢" },
   rubik: { judul: "Rubik Cube", icon: "🧊" },
+  hanoi: { judul: "Tower of Hanoi", icon: "🗼" },
   island: { judul: "Island Tycoon", icon: "🏝️" },
   survival: { judul: "Survival Arena", icon: "🧟" },
   haunted: { judul: "Haunted Dorm", icon: "👻" },
@@ -5305,6 +5323,9 @@ function renderGames() {
   let ringkasRubik = "Rubik 3×3 · Touchscreen";
   if (typeof window.rubikRingkas === "function") ringkasRubik = window.rubikRingkas(login);
 
+  let ringkasHanoi = "3–20 ring · 3D voxel";
+  if (typeof window.hanoiRingkas === "function") ringkasHanoi = window.hanoiRingkas(login);
+
   let ringkasIsland = "Login dulu buat membangun pulau";
   if (typeof window.islandRingkas === "function") {
     const ri = window.islandRingkas();
@@ -5430,6 +5451,16 @@ function renderGames() {
       spark: "🌀",
       kelas: "",
       cari: "rubik cube kubus 3x3 speedrun timer top 3 tercepat tutorial pemula cfop latihan rumus touchscreen",
+    },
+    {
+      id: "hanoi",
+      judul: "Tower of Hanoi",
+      deskripsi: "Pindahkan tumpukan ring 3D voxel ke tiang tujuan tanpa menimpa ring kecil. Pilih 3 sampai 20 ring, kejar langkah minimal, dan lihat statistik serta peringkat tiap level.",
+      progress: ringkasHanoi,
+      icon: "🗼",
+      spark: "🧱",
+      kelas: "",
+      cari: "tower of hanoi menara hanoi ring tiang teka teki puzzle 3d voxel rekursif statistik peringkat leaderboard langkah minimal",
     },
     {
       id: "island",
@@ -7818,6 +7849,17 @@ function setupGamesTab() {
     });
   }
 
+  const btnHanoiBack = document.getElementById("btn-hanoi-back");
+  if (btnHanoiBack) {
+    btnHanoiBack.addEventListener("click", () => {
+      if (typeof window.hanoiTutup === "function") window.hanoiTutup();
+      document.getElementById("game-hanoi-view").hidden = true;
+      document.getElementById("games-list-view").hidden = false;
+      renderGames();
+      SoundFX.modalClose();
+    });
+  }
+
   const btnIslandBack = document.getElementById("btn-island-back");
   if (btnIslandBack) {
     btnIslandBack.addEventListener("click", () => {
@@ -7867,6 +7909,7 @@ function setupGamesTab() {
       if (game !== "blockblast" && typeof window.blockblastTutup === "function") window.blockblastTutup();
       if (game !== "sudoku" && typeof window.sudokuTutup === "function") window.sudokuTutup();
       if (game !== "rubik" && typeof window.rubikTutup === "function") window.rubikTutup();
+      if (game !== "hanoi" && typeof window.hanoiTutup === "function") window.hanoiTutup();
       if (game !== "island" && typeof window.islandTutup === "function") window.islandTutup();
       if (game !== "survival" && typeof window.survivalTutup === "function") window.survivalTutup();
       if (game !== "haunted" && typeof window.hauntedTutup === "function") window.hauntedTutup();
@@ -7880,6 +7923,7 @@ function setupGamesTab() {
       document.getElementById("game-blockblast-view").hidden = game !== "blockblast";
       document.getElementById("game-sudoku-view").hidden = game !== "sudoku";
       document.getElementById("game-rubik-view").hidden = game !== "rubik";
+      document.getElementById("game-hanoi-view").hidden = game !== "hanoi";
       document.getElementById("game-island-view").hidden = game !== "island";
       document.getElementById("game-survival-view").hidden = game !== "survival";
       document.getElementById("game-haunted-view").hidden = game !== "haunted";
@@ -7903,6 +7947,8 @@ function setupGamesTab() {
         if (typeof window.sudokuBuka === "function") window.sudokuBuka();
       } else if (game === "rubik") {
         if (typeof window.rubikBuka === "function") window.rubikBuka();
+      } else if (game === "hanoi") {
+        if (typeof window.hanoiBuka === "function") window.hanoiBuka();
       } else if (game === "island") {
         if (typeof window.islandBuka === "function") window.islandBuka();
       } else if (game === "survival") {

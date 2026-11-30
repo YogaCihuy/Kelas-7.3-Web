@@ -2286,7 +2286,8 @@ html[data-design]:not([data-design="normal"]) #game-guesscolor-view .gtc-btn-gho
 html[data-design]:not([data-design="normal"]) #game-tableverse-view .tv-stat,
 html[data-design]:not([data-design="normal"]) #game-tableverse-view .tv-room-code,
 html[data-design]:not([data-design="normal"]) #game-blockblast-view .bb-stat,
-html[data-design]:not([data-design="normal"]) #game-sudoku-view .sd-stat {
+html[data-design]:not([data-design="normal"]) #game-sudoku-view .sd-stat,
+html[data-design]:not([data-design="normal"]) #game-hanoi-view .hn-stat {
   background: var(--white);
   border: 1.5px solid var(--line);
   border-radius: var(--radius-m, 12px);
