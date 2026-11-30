@@ -4640,7 +4640,7 @@ const UPDATE_LOG = [
   {
     tanggal: "30/11/26",
     items: [
-      "Version 2.35.0 Notifikasi hadiah masuk sekarang muncul otomatis, termasuk saat baru membuka aplikasi (kalau izin notifikasi aktif)",
+      "Version 2.35.0 Test",
     ],
   },
   {
